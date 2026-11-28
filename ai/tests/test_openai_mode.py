@@ -107,7 +107,7 @@ async def test_pipeline_openai_marks_truncated_answer(openai_mode, backfilled, m
     blocks = await collect(pipeline.run(2, True, "VPN 규정상 승인 절차"))
     d = dict(blocks)
     tokens = [b[1]["text"] for b in blocks if b[0] == "token"]
-    assert d["done"]["truncated"] is True and tokens[-1] == pipeline.TRUNCATED_NOTE and len(tokens) == 4
+    assert d["done"]["truncated"] is True and tokens[-1] == pipeline.TRUNCATED_NOTE and "".join(tokens[:-1]) == "스텁 답변입니다. 근거는 "
     assert openai_mode.calls[-1]["body"]["max_tokens"] == 3
     monkeypatch.setenv("ANSWER_MAX_TOKENS", "0")
     blocks = await collect(pipeline.run(2, True, "VPN 규정상 승인 절차"))
