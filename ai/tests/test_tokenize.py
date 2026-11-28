@@ -89,3 +89,13 @@ def test_directed_synonyms_expand_only_from_colloquial_side():
     # 워크스페이스 설정도 같은 형식을 받는다. 형식이 틀린 묶음은 버린다
     ws = tokenize.synonym_groups({"synonyms": [{"from": ["빵꾸"], "to": ["장애"]}, {"from": [], "to": ["x"]}, ["하나뿐"], "문자열"]})
     assert {"from": ["빵꾸"], "to": ["장애"]} in ws and len(ws) == len(groups) + 1
+
+
+def test_injury_colloquial_reaches_policy_terms():
+    """구어 '다치다'는 규정 용어 '부상' · '재해'를 부른다 — 조문은 "부상이나 질병", "산업재해"로 적혀 있다. 규정 용어로 물으면 구어가 붙지 않는다."""
+    tok = Tokenizer()
+    groups = tokenize.synonym_groups({})
+    asked = tok.query_tokens("물류센터 직원이 다쳐서 5일 쉬게 됐는데 제출해야할게있나?", groups).split()
+    assert {"다치", "부상", "재해"} <= set(asked), asked
+    formal = "부상이 생기면 무엇을 내야 해?"
+    assert tok.query_tokens(formal, groups) == tok.tokens(formal), "규정 용어만 있으면 확장하지 않는다"
