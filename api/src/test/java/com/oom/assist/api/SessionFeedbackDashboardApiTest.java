@@ -146,6 +146,41 @@ class SessionFeedbackDashboardApiTest extends AbstractApiTest {
   }
 
   @Test
+  void dashboardLeavesOutDeprecatedLogsAndReportsRecentMedianLatency() throws Exception {
+    // 로그: 살아 있는 완료 루트 1(48h) + 폐기한 완료 루트 1(0h) + 폐기한 기록 1 — 폐기한 것은 건수와 해결 소요에서 빠진다
+    long resolved = node(wsSw, "fail", "완료 장애", userBackend);
+    jdbc.sql("UPDATE log_nodes SET created_at = now() - interval '2 days', resolved_at = now() WHERE id = ?").param(resolved).update();
+    long dropped = node(wsSw, "fail", "시험으로 넣고 폐기한 건", userBackend);
+    jdbc.sql("UPDATE log_nodes SET resolved_at = created_at, status = 'deprecated' WHERE id = ?").param(dropped).update();
+    jdbc.sql("UPDATE log_nodes SET status = 'deprecated' WHERE id = ?").param(node(wsSw, "ref", "폐기한 메모", userBackend)).update();
+    // 세션: 실제 응답 2(100 · 300ms) + AI 키 없이 돈 응답 1 + 40일 전 응답 1 — 뒤의 둘은 응답 시간에서 빠진다
+    session(wsSw, "done", "policy", "a", new String[0], new String[0], 100);
+    session(wsSw, "done", "policy", "b", new String[0], new String[0], 300);
+    jdbc.sql("UPDATE search_sessions SET model = 'fake' WHERE id = ?").param(session(wsSw, "done", "policy", "c", new String[0], new String[0], 5)).update();
+    jdbc.sql("UPDATE search_sessions SET created_at = now() - interval '40 days' WHERE id = ?")
+        .param(session(wsSw, "done", "policy", "d", new String[0], new String[0], 9000)).update();
+    // 평가: 표본 수 · 채점 모델 · 관련성 기준선이 함께 온다
+    jdbc.sql("INSERT INTO eval_runs (workspace_id, dataset_version, faithfulness, answer_relevance, n_samples, meta) VALUES (?, 'answer_checks v1', 0.98, 0.63, 11, "
+        + "'{\"judge_model\":\"gpt-4.1\",\"relevance_baseline\":0.266}'::jsonb)").param(wsSw).update();
+
+    mvc.perform(as(get("/dashboard/summary"), userBackend, wsSw))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.logs.total").value(1))
+        .andExpect(jsonPath("$.logs.week").value(1))                       // 방금 만든 폐기 기록 2건은 이번 주 등록에도 세지 않는다
+        .andExpect(jsonPath("$.logs.resolved_roots").value(1))
+        .andExpect(jsonPath("$.resolve_time.median_hours").value(48.0))
+        .andExpect(jsonPath("$.resolve_time.sample").value(1))
+        .andExpect(jsonPath("$.latency_ms.total").value(200))
+        .andExpect(jsonPath("$.latency_ms.sample").value(2))
+        .andExpect(jsonPath("$.latency_ms.window_days").value(30))
+        .andExpect(jsonPath("$.latency_ms.stat").value("median"))
+        .andExpect(jsonPath("$.queries.total").value(4))                   // 질문 수는 기간 · 모델로 거르지 않는다
+        .andExpect(jsonPath("$.eval.n_samples").value(11))
+        .andExpect(jsonPath("$.eval.judge_model").value("gpt-4.1"))
+        .andExpect(jsonPath("$.eval.relevance_baseline").value(0.266));
+  }
+
+  @Test
   void dashboardWithoutDataReturnsNullsNotZeros() throws Exception {
     mvc.perform(as(get("/dashboard/summary"), userBackend, wsSw))
         .andExpect(status().isOk())
