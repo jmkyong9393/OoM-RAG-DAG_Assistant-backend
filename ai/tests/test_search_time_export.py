@@ -30,7 +30,7 @@ def test_summary_is_the_median_per_method_in_minutes(tmp_path):
     record(tmp_path, "을", False, {t: 24 if t % 2 else 180 for t in range(1, 11)}, why={2: "못 찾음", 4: "10분 넘김"})
     recs = st.read_records([tmp_path])
     assert len(recs) == 20
-    out = st.summarize(recs, KINDS, {("갑", 1): True, ("갑", 2): False, ("을", 1): True}, task_author="을")
+    out = st.summarize(recs, KINDS, {("갑", 1, st.DIRECT): True, ("갑", 2, st.SERVICE): False, ("을", 1, st.SERVICE): True}, task_author="을")
     s = out["search_time"]
     assert (s["before_sec"], s["after_sec"], s["n_before"], s["n_after"]) == (150, 27, 10, 10)     # 중간값: (120 · 180) · (24 · 30)
     assert (s["before_min"], s["after_min"], s["reduction_pct"]) == (2.5, 0.5, 82.0)
@@ -64,3 +64,11 @@ def test_rows_go_to_the_measured_departments_and_replace_the_previous_ones(tmp_p
     merged = st.merge(old, rows)
     assert len(merged) == 4 and merged[0]["meta"] == {"mrr": 0.9}
     assert json.loads(json.dumps(merged, ensure_ascii=False))[1]["meta"]["search_time"]["after_min"] == 0.5
+
+
+def test_verdicts_can_be_split_by_method(tmp_path):
+    """한 사람이 같은 과제를 두 방식으로 쟀으면 판정 파일의 방식 칸으로 가른다. 방식 칸이 없으면 두 방식 모두에 건다."""
+    v = tmp_path / "v.csv"
+    v.write_text("이름,과제,정답,방식\n갑,1,O,서비스\n갑,2,X,서비스\n을,3,O,\n", encoding="utf-8-sig")
+    got = st.read_verdicts(v)
+    assert got == {("갑", 1, st.SERVICE): True, ("갑", 2, st.SERVICE): False, ("을", 3, st.DIRECT): True, ("을", 3, st.SERVICE): True}
