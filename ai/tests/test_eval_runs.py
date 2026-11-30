@@ -83,6 +83,14 @@ def test_export_quality_needs_answer_model(tmp_path):
     assert next(r for r in ex.from_quality(q, "answer", "") if r["workspace_id"] is None)["meta"]["answer_model"] == "saved", "파일의 기록이 우선"
 
 
+def test_export_keeps_search_time_rows_already_in_file(tmp_path):
+    out = tmp_path / "eval_runs.json"
+    kept = {"workspace_id": 1, "dataset_version": "search_time v1", "mode": None, "n_samples": 10, "meta": {"search_time": {"before_sec": 61.0}}}
+    out.write_text(json.dumps([{"workspace_id": None, "dataset_version": "evalset v1", "mode": "rerank", "meta": {"k": 5}}, kept]), encoding="utf-8")
+    assert ex.carried(out) == [kept], "탐색 시간 행만 남기고 측정 행은 새 결과로 바꾼다"
+    assert ex.carried(tmp_path / "없는_파일.json") == []
+
+
 @requires_db
 def test_load_is_idempotent_by_measured_time():
     import psycopg
