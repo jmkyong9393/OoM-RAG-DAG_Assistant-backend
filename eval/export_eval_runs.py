@@ -1,6 +1,7 @@
 """저장된 평가 결과(--json) → data/eval/eval_runs.json. LLM·임베딩 호출 없음.
 
 hit_at_k.py · answer_quality.py 의 --json 결과를 --record 와 같은 행으로 바꾸고, 측정 시각을 붙인다(결과에 적힌 measured_at, 옛 결과는 파일이 쓰인 시각).
+파일에 이미 있는 탐색 시간 행(export_search_time.py 가 넣는다)은 그대로 둔다.
 --record 로 이미 넣은 DB 에 이 파일을 다시 넣어도 측정 시각이 같아 겹치지 않는다.
 운영 DB 는 이 파일을 bootstrap 의 eval 단계(scripts/load_eval_runs.py)로 받는다 — 서버에서 평가를 다시 돌리지 않는다.
 
@@ -56,6 +57,13 @@ def from_quality(path: Path, answer_model: str | None, source: str) -> list[dict
     return [{**r, "run_at": at, "meta": {**r["meta"], "source": source_of(path, source)}} for r in rows]
 
 
+def carried(out: Path) -> list[dict]:
+    """이 스크립트가 만들지 않는 행(사람이 잰 탐색 시간) — 파일을 다시 써도 남긴다."""
+    if not out.exists():
+        return []
+    return [r for r in json.loads(out.read_text(encoding="utf-8")) if "search_time" in (r.get("meta") or {})]
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
@@ -70,6 +78,7 @@ def main() -> int:
     rows = from_hit(a.hit, a.hit_mode, a.embedding_model, a.source)
     for q in a.quality:
         rows += from_quality(q, a.answer_model, a.source)
+    rows += carried(a.out)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for r in rows:

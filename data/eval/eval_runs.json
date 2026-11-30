@@ -3,365 +3,365 @@
   "workspace_id": null,
   "dataset_version": "evalset v1",
   "mode": "rerank",
-  "hit_at_5": 0.9889,
-  "n_samples": 452,
+  "hit_at_5": 0.9879,
+  "n_samples": 742,
   "meta": {
    "k": 5,
-   "mrr": 0.8977,
+   "mrr": 0.8794,
    "by_kind": {
     "policy": {
-     "hit": 313,
-     "n": 317
+     "hit": 599,
+     "n": 607
     },
     "troubleshoot": {
      "hit": 134,
      "n": 135
     }
    },
-   "search_ms_p50": 49.1,
+   "search_ms_p50": 49.8,
    "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
   },
-  "run_at": "2026-11-19T16:40:41+00:00"
+  "run_at": "2026-11-30T10:20:05+00:00"
  },
  {
   "workspace_id": 3,
   "dataset_version": "evalset v1",
   "mode": "rerank",
-  "hit_at_5": 0.9794,
-  "n_samples": 97,
+  "hit_at_5": 0.9831,
+  "n_samples": 118,
   "meta": {
    "k": 5,
-   "mrr": 0.8976,
+   "mrr": 0.8695,
    "by_kind": {
     "policy": {
-     "hit": 65,
-     "n": 67
+     "hit": 86,
+     "n": 88
     },
     "troubleshoot": {
      "hit": 30,
      "n": 30
     }
    },
-   "search_ms_p50": 52.9,
+   "search_ms_p50": 54.9,
    "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
   },
-  "run_at": "2026-11-19T16:40:41+00:00"
- },
- {
-  "workspace_id": 21,
-  "dataset_version": "evalset v1",
-  "mode": "rerank",
-  "hit_at_5": 1.0,
-  "n_samples": 35,
-  "meta": {
-   "k": 5,
-   "mrr": 0.8952,
-   "by_kind": {
-    "policy": {
-     "hit": 15,
-     "n": 15
-    },
-    "troubleshoot": {
-     "hit": 20,
-     "n": 20
-    }
-   },
-   "search_ms_p50": 44.4,
-   "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
-  },
-  "run_at": "2026-11-19T16:40:41+00:00"
- },
- {
-  "workspace_id": 20,
-  "dataset_version": "evalset v1",
-  "mode": "rerank",
-  "hit_at_5": 1.0,
-  "n_samples": 30,
-  "meta": {
-   "k": 5,
-   "mrr": 0.9067,
-   "by_kind": {
-    "policy": {
-     "hit": 30,
-     "n": 30
-    }
-   },
-   "search_ms_p50": 46.0,
-   "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
-  },
-  "run_at": "2026-11-19T16:40:41+00:00"
- },
- {
-  "workspace_id": 22,
-  "dataset_version": "evalset v1",
-  "mode": "rerank",
-  "hit_at_5": 1.0,
-  "n_samples": 45,
-  "meta": {
-   "k": 5,
-   "mrr": 0.8963,
-   "by_kind": {
-    "policy": {
-     "hit": 15,
-     "n": 15
-    },
-    "troubleshoot": {
-     "hit": 30,
-     "n": 30
-    }
-   },
-   "search_ms_p50": 44.3,
-   "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
-  },
-  "run_at": "2026-11-19T16:40:41+00:00"
+  "run_at": "2026-11-30T10:20:05+00:00"
  },
  {
   "workspace_id": 23,
   "dataset_version": "evalset v1",
   "mode": "rerank",
-  "hit_at_5": 0.975,
-  "n_samples": 40,
+  "hit_at_5": 0.9894,
+  "n_samples": 94,
   "meta": {
    "k": 5,
-   "mrr": 0.9092,
+   "mrr": 0.8762,
    "by_kind": {
     "policy": {
-     "hit": 29,
-     "n": 30
+     "hit": 83,
+     "n": 84
     },
     "troubleshoot": {
      "hit": 10,
      "n": 10
     }
    },
-   "search_ms_p50": 49.1,
+   "search_ms_p50": 49.5,
    "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
   },
-  "run_at": "2026-11-19T16:40:41+00:00"
+  "run_at": "2026-11-30T10:20:05+00:00"
  },
  {
-  "workspace_id": 1,
+  "workspace_id": 21,
   "dataset_version": "evalset v1",
   "mode": "rerank",
-  "hit_at_5": 0.9868,
-  "n_samples": 76,
+  "hit_at_5": 0.9853,
+  "n_samples": 68,
   "meta": {
    "k": 5,
-   "mrr": 0.8695,
+   "mrr": 0.8346,
    "by_kind": {
     "policy": {
-     "hit": 45,
+     "hit": 47,
+     "n": 48
+    },
+    "troubleshoot": {
+     "hit": 20,
+     "n": 20
+    }
+   },
+   "search_ms_p50": 49.2,
+   "embedding_model": "text-embedding-3-large",
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
+  },
+  "run_at": "2026-11-30T10:20:05+00:00"
+ },
+ {
+  "workspace_id": 20,
+  "dataset_version": "evalset v1",
+  "mode": "rerank",
+  "hit_at_5": 0.9778,
+  "n_samples": 45,
+  "meta": {
+   "k": 5,
+   "mrr": 0.8463,
+   "by_kind": {
+    "policy": {
+     "hit": 44,
      "n": 45
+    }
+   },
+   "search_ms_p50": 50.0,
+   "embedding_model": "text-embedding-3-large",
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
+  },
+  "run_at": "2026-11-30T10:20:05+00:00"
+ },
+ {
+  "workspace_id": 22,
+  "dataset_version": "evalset v1",
+  "mode": "rerank",
+  "hit_at_5": 1.0,
+  "n_samples": 99,
+  "meta": {
+   "k": 5,
+   "mrr": 0.8973,
+   "by_kind": {
+    "policy": {
+     "hit": 69,
+     "n": 69
     },
     "troubleshoot": {
      "hit": 30,
-     "n": 31
+     "n": 30
     }
    },
-   "search_ms_p50": 49.6,
+   "search_ms_p50": 49.1,
    "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
   },
-  "run_at": "2026-11-19T16:40:41+00:00"
- },
- {
-  "workspace_id": 10,
-  "dataset_version": "evalset v1",
-  "mode": "rerank",
-  "hit_at_5": 0.9833,
-  "n_samples": 60,
-  "meta": {
-   "k": 5,
-   "mrr": 0.8478,
-   "by_kind": {
-    "policy": {
-     "hit": 59,
-     "n": 60
-    }
-   },
-   "search_ms_p50": 49.7,
-   "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
-  },
-  "run_at": "2026-11-19T16:40:41+00:00"
+  "run_at": "2026-11-30T10:20:05+00:00"
  },
  {
   "workspace_id": 2,
   "dataset_version": "evalset v1",
   "mode": "rerank",
-  "hit_at_5": 1.0,
-  "n_samples": 69,
+  "hit_at_5": 0.9933,
+  "n_samples": 149,
   "meta": {
    "k": 5,
-   "mrr": 0.9638,
+   "mrr": 0.9079,
    "by_kind": {
     "policy": {
-     "hit": 55,
-     "n": 55
+     "hit": 134,
+     "n": 135
     },
     "troubleshoot": {
      "hit": 14,
      "n": 14
     }
    },
-   "search_ms_p50": 49.3,
+   "search_ms_p50": 49.7,
    "embedding_model": "text-embedding-3-large",
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/1_검색.json"
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
   },
-  "run_at": "2026-11-19T16:40:41+00:00"
+  "run_at": "2026-11-30T10:20:05+00:00"
+ },
+ {
+  "workspace_id": 1,
+  "dataset_version": "evalset v1",
+  "mode": "rerank",
+  "hit_at_5": 0.9815,
+  "n_samples": 108,
+  "meta": {
+   "k": 5,
+   "mrr": 0.8823,
+   "by_kind": {
+    "policy": {
+     "hit": 76,
+     "n": 77
+    },
+    "troubleshoot": {
+     "hit": 30,
+     "n": 31
+    }
+   },
+   "search_ms_p50": 50.0,
+   "embedding_model": "text-embedding-3-large",
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
+  },
+  "run_at": "2026-11-30T10:20:05+00:00"
+ },
+ {
+  "workspace_id": 10,
+  "dataset_version": "evalset v1",
+  "mode": "rerank",
+  "hit_at_5": 0.9836,
+  "n_samples": 61,
+  "meta": {
+   "k": 5,
+   "mrr": 0.8735,
+   "by_kind": {
+    "policy": {
+     "hit": 60,
+     "n": 61
+    }
+   },
+   "search_ms_p50": 50.3,
+   "embedding_model": "text-embedding-3-large",
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/1_검색.json"
+  },
+  "run_at": "2026-11-30T10:20:05+00:00"
  },
  {
   "workspace_id": null,
   "dataset_version": "answer_checks v1",
   "mode": "hybrid",
-  "faithfulness": 0.9497,
-  "answer_relevance": 0.6439,
-  "n_samples": 48,
+  "faithfulness": 0.9313,
+  "answer_relevance": 0.649,
+  "n_samples": 51,
   "meta": {
-   "faithfulness_n": 48,
-   "statements": 169,
-   "supported": 161,
+   "faithfulness_n": 51,
+   "statements": 201,
+   "supported": 189,
    "noncommittal": 0,
    "no_answer": 0,
    "judge_model": "gpt-4.1",
    "answer_model": "gpt-4o-mini",
    "relevance_embedding": "text-embedding-3-large",
-   "relevance_baseline": 0.266,
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/4_답변품질.json"
+   "relevance_baseline": 0.238,
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/4_답변품질.json"
   },
-  "run_at": "2026-11-19T16:52:55+00:00"
+  "run_at": "2026-11-30T10:32:38+00:00"
  },
  {
   "workspace_id": 2,
   "dataset_version": "answer_checks v1",
   "mode": "hybrid",
-  "faithfulness": 0.8542,
-  "answer_relevance": 0.6643,
-  "n_samples": 8,
+  "faithfulness": 0.9333,
+  "answer_relevance": 0.681,
+  "n_samples": 9,
   "meta": {
-   "faithfulness_n": 8,
-   "statements": 25,
-   "supported": 23,
-   "noncommittal": 0,
-   "no_answer": 0,
-   "judge_model": "gpt-4.1",
-   "answer_model": "gpt-4o-mini",
-   "relevance_embedding": "text-embedding-3-large",
-   "relevance_baseline": 0.266,
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/4_답변품질.json"
-  },
-  "run_at": "2026-11-19T16:52:55+00:00"
- },
- {
-  "workspace_id": 23,
-  "dataset_version": "answer_checks v1",
-  "mode": "hybrid",
-  "faithfulness": 1.0,
-  "answer_relevance": 0.6662,
-  "n_samples": 8,
-  "meta": {
-   "faithfulness_n": 8,
-   "statements": 25,
-   "supported": 25,
-   "noncommittal": 0,
-   "no_answer": 0,
-   "judge_model": "gpt-4.1",
-   "answer_model": "gpt-4o-mini",
-   "relevance_embedding": "text-embedding-3-large",
-   "relevance_baseline": 0.266,
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/4_답변품질.json"
-  },
-  "run_at": "2026-11-19T16:52:55+00:00"
- },
- {
-  "workspace_id": 3,
-  "dataset_version": "answer_checks v1",
-  "mode": "hybrid",
-  "faithfulness": 0.8857,
-  "answer_relevance": 0.6682,
-  "n_samples": 7,
-  "meta": {
-   "faithfulness_n": 7,
-   "statements": 31,
+   "faithfulness_n": 9,
+   "statements": 30,
    "supported": 27,
    "noncommittal": 0,
    "no_answer": 0,
    "judge_model": "gpt-4.1",
    "answer_model": "gpt-4o-mini",
    "relevance_embedding": "text-embedding-3-large",
-   "relevance_baseline": 0.266,
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/4_답변품질.json"
+   "relevance_baseline": 0.238,
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/4_답변품질.json"
   },
-  "run_at": "2026-11-19T16:52:55+00:00"
+  "run_at": "2026-11-30T10:32:38+00:00"
  },
  {
-  "workspace_id": 21,
+  "workspace_id": 23,
   "dataset_version": "answer_checks v1",
   "mode": "hybrid",
-  "faithfulness": 0.98,
-  "answer_relevance": 0.6105,
-  "n_samples": 10,
+  "faithfulness": 1.0,
+  "answer_relevance": 0.6695,
+  "n_samples": 8,
   "meta": {
-   "faithfulness_n": 10,
-   "statements": 36,
+   "faithfulness_n": 8,
+   "statements": 35,
    "supported": 35,
    "noncommittal": 0,
    "no_answer": 0,
    "judge_model": "gpt-4.1",
    "answer_model": "gpt-4o-mini",
    "relevance_embedding": "text-embedding-3-large",
-   "relevance_baseline": 0.266,
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/4_답변품질.json"
+   "relevance_baseline": 0.238,
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/4_답변품질.json"
   },
-  "run_at": "2026-11-19T16:52:55+00:00"
+  "run_at": "2026-11-30T10:32:38+00:00"
+ },
+ {
+  "workspace_id": 3,
+  "dataset_version": "answer_checks v1",
+  "mode": "hybrid",
+  "faithfulness": 0.9116,
+  "answer_relevance": 0.657,
+  "n_samples": 7,
+  "meta": {
+   "faithfulness_n": 7,
+   "statements": 29,
+   "supported": 26,
+   "noncommittal": 0,
+   "no_answer": 0,
+   "judge_model": "gpt-4.1",
+   "answer_model": "gpt-4o-mini",
+   "relevance_embedding": "text-embedding-3-large",
+   "relevance_baseline": 0.238,
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/4_답변품질.json"
+  },
+  "run_at": "2026-11-30T10:32:38+00:00"
+ },
+ {
+  "workspace_id": 21,
+  "dataset_version": "answer_checks v1",
+  "mode": "hybrid",
+  "faithfulness": 0.9818,
+  "answer_relevance": 0.6125,
+  "n_samples": 11,
+  "meta": {
+   "faithfulness_n": 11,
+   "statements": 47,
+   "supported": 46,
+   "noncommittal": 0,
+   "no_answer": 0,
+   "judge_model": "gpt-4.1",
+   "answer_model": "gpt-4o-mini",
+   "relevance_embedding": "text-embedding-3-large",
+   "relevance_baseline": 0.238,
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/4_답변품질.json"
+  },
+  "run_at": "2026-11-30T10:32:38+00:00"
  },
  {
   "workspace_id": 1,
   "dataset_version": "answer_checks v1",
   "mode": "hybrid",
-  "faithfulness": 0.9773,
-  "answer_relevance": 0.6324,
-  "n_samples": 11,
+  "faithfulness": 0.8542,
+  "answer_relevance": 0.6498,
+  "n_samples": 12,
   "meta": {
-   "faithfulness_n": 11,
-   "statements": 41,
-   "supported": 40,
+   "faithfulness_n": 12,
+   "statements": 45,
+   "supported": 41,
    "noncommittal": 0,
    "no_answer": 0,
    "judge_model": "gpt-4.1",
    "answer_model": "gpt-4o-mini",
    "relevance_embedding": "text-embedding-3-large",
-   "relevance_baseline": 0.266,
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/4_답변품질.json"
+   "relevance_baseline": 0.238,
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/4_답변품질.json"
   },
-  "run_at": "2026-11-19T16:52:55+00:00"
+  "run_at": "2026-11-30T10:32:38+00:00"
  },
  {
   "workspace_id": 22,
   "dataset_version": "answer_checks v1",
   "mode": "hybrid",
-  "faithfulness": 1.0,
-  "answer_relevance": 0.6311,
+  "faithfulness": 0.9167,
+  "answer_relevance": 0.6196,
   "n_samples": 4,
   "meta": {
    "faithfulness_n": 4,
-   "statements": 11,
-   "supported": 11,
+   "statements": 15,
+   "supported": 14,
    "noncommittal": 0,
    "no_answer": 0,
    "judge_model": "gpt-4.1",
    "answer_model": "gpt-4o-mini",
    "relevance_embedding": "text-embedding-3-large",
-   "relevance_baseline": 0.266,
-   "source": "로컬 실측(main bc66a40) · 실험로그/2026-11-20_전체_정확도_재측정/4_답변품질.json"
+   "relevance_baseline": 0.238,
+   "source": "로컬 실측(코드 ac5a6b3) · 실험로그/2026-11-30_전체측정/4_답변품질.json"
   },
-  "run_at": "2026-11-19T16:52:55+00:00"
+  "run_at": "2026-11-30T10:32:38+00:00"
  },
  {
   "workspace_id": 1,
