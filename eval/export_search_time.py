@@ -5,7 +5,7 @@
 
 실행: python eval/export_search_time.py --records <기록 폴더 또는 CSV ...> [--verdicts <판정.csv>] [--task-author <이름>]
       [--measured-at 2026-11-29T23:00:00+09:00] [--out data/eval/eval_runs.json] [--dry-run]
-판정 파일은 "이름,과제,정답" 세 칸(정답은 O / X)이고 없으면 정답 수를 적지 않는다.
+판정 파일은 "이름,과제,정답[,방식]"(정답은 O / X)이고 없으면 정답 수를 적지 않는다. 한 사람이 같은 과제를 두 방식으로 쟀으면 방식 칸으로 가른다.
 """
 from __future__ import annotations
 
@@ -50,11 +50,18 @@ def read_records(paths: list[Path]) -> list[dict]:
     return out
 
 
-def read_verdicts(path: Path | None) -> dict[tuple[str, int], bool]:
+def read_verdicts(path: Path | None) -> dict[tuple[str, int, str], bool]:
+    """(이름, 과제, 방식) → 정답 여부. 방식 칸이 비었으면 그 사람의 두 방식 모두에 건다."""
     if not path:
         return {}
     rows = list(csv.reader(io.StringIO(path.read_text(encoding="utf-8-sig"))))
-    return {(r[0].strip(), int(r[1])): r[2].strip().upper() in ("O", "TRUE", "1", "정답") for r in rows[1:] if len(r) >= 3 and r[1].strip()}
+    out = {}
+    for r in rows[1:]:
+        if len(r) >= 3 and r[1].strip():
+            ok = r[2].strip().upper() in ("O", "TRUE", "1", "정답")
+            for mode in ([r[3].strip()] if len(r) > 3 and r[3].strip() else [DIRECT, SERVICE]):
+                out[(r[0].strip(), int(r[1]), mode)] = ok
+    return out
 
 
 def _median(recs: list[dict], mode: str) -> float | None:
@@ -67,7 +74,7 @@ def _pair(recs: list[dict]) -> dict | None:
     b, a = _median(recs, DIRECT), _median(recs, SERVICE)
     if b is None or a is None:
         return None
-    return {"before_min": round(b / 60, 1), "after_min": round(a / 60, 1), "before_sec": round(b), "after_sec": round(a),
+    return {"before_min": round(b / 60, 1), "after_min": round(a / 60, 1), "before_sec": round(b, 1), "after_sec": round(a, 1),
             "reduction_pct": round((1 - a / b) * 100, 1),
             "n_before": sum(r["mode"] == DIRECT for r in recs), "n_after": sum(r["mode"] == SERVICE for r in recs)}
 
@@ -85,16 +92,20 @@ def summarize(recs: list[dict], kinds: dict[int, str], verdicts: dict, task_auth
     extra = {"measurers": len({r["name"] for r in recs}), "tasks": len({r["task"] for r in recs}),
              "ended": {m: {w: sum(r["mode"] == m and r["why"] == w for r in recs) for w in ("찾음", "못 찾음", "10분 넘김")} for m in (DIRECT, SERVICE)}}
     if verdicts:
-        extra["correct"] = {m: {"n": sum(r["mode"] == m and (r["name"], r["task"]) in verdicts for r in recs),
-                                "ok": sum(r["mode"] == m and verdicts.get((r["name"], r["task"]), False) for r in recs)} for m in (DIRECT, SERVICE)}
+        judged = {m: {"n": sum(r["mode"] == m and (r["name"], r["task"], m) in verdicts for r in recs),
+                      "ok": sum(r["mode"] == m and verdicts.get((r["name"], r["task"], m), False) for r in recs)} for m in (DIRECT, SERVICE)}
+        extra["correct"] = {m: c for m, c in judged.items() if c["n"]}   # 판정하지 않은 방식은 적지 않는다
     if task_author:
         rest = _pair([r for r in recs if r["name"] != task_author])
         extra["excluding_task_author"] = {"name": task_author, **rest} if rest else None
     return {"search_time": search_time, **extra}
 
 
-def build_rows(summary: dict, workspace_ids: list[int], version: str, measured_at: str, source: str) -> list[dict]:
-    meta = {**summary, "source": source, "method": "같은 과제를 한 사람은 화면(규정 문서 · 업무로그)에서 직접 찾고 다른 사람은 서비스로 찾아 사람이 잰 시간"}
+METHOD = "같은 과제를 한 사람은 화면(규정 문서 · 업무로그)에서 직접 찾고 다른 사람은 서비스로 찾아 사람이 잰 시간"
+
+
+def build_rows(summary: dict, workspace_ids: list[int], version: str, measured_at: str, source: str, method: str = METHOD) -> list[dict]:
+    meta = {**summary, "source": source, "method": method}
     n = summary["search_time"]["n_before"] + summary["search_time"]["n_after"]
     return [{"workspace_id": ws, "dataset_version": version, "mode": None, "n_samples": n, "meta": meta, "run_at": measured_at} for ws in workspace_ids]
 
@@ -112,6 +123,7 @@ def main() -> int:
     ap.add_argument("--task-author", help="과제를 만든 사람 — 이 사람의 값을 뺀 결과를 함께 적는다")
     ap.add_argument("--measured-at", default=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     ap.add_argument("--source", default="사람이 잰 탐색 시간 실측")
+    ap.add_argument("--method", default=METHOD, help="잰 방법 한 줄 — 누가 어떤 순서로 쟀는지")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
@@ -126,7 +138,7 @@ def main() -> int:
     for k in ("ended", "correct", "excluding_task_author"):
         if k in summary:
             print(f"  {k}: {json.dumps(summary[k], ensure_ascii=False)}")
-    rows = build_rows(summary, sorted({t["workspace_id"] for t in tasks["tasks"]}), tasks["version"], args.measured_at, args.source)
+    rows = build_rows(summary, sorted({t["workspace_id"] for t in tasks["tasks"]}), tasks["version"], args.measured_at, args.source, args.method)
     if args.dry_run:
         print("미리 보기 — 파일은 그대로 둔다")
         return 0
