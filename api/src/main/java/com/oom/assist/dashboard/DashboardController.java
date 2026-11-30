@@ -11,7 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * GET /dashboard/summary — 한 번의 호출로 대시보드 전체 집계 (FE-007, BE-HANDOFF-001 §3-5).
- * 실시간 집계(로그·세션·피드백)는 DB 값 그대로. retrieval(검색 품질 hit@5)은 eval_runs 의 최신 실측 행. search_time·eval 은 eval_runs 최신 행에서 오며, 실측 전에는 is_sample=true 인
+ * 실시간 집계(로그·세션·피드백)는 DB 값 그대로(폐기한 기록 제외, 응답 시간은 최근 30일 중앙값). retrieval(검색 품질 hit@5)은 eval_runs 의 최신 실측 행. search_time·eval 은 eval_runs 최신 행에서 오며, 실측 전에는 is_sample=true 인
  * 'sample' 행만 있고, 그것도 없으면 null (화면은 "측정 전"으로 표시한다). 0 을 지어내지 않는다.
  */
 @RestController
@@ -32,7 +32,7 @@ public class DashboardController {
 
     // 답변 품질과 탐색 시간은 따로 재서 따로 적재한다 — 한 행으로 고르면 한쪽만 담긴 새 행이 다른 쪽 카드를 비운다. 각각 워크스페이스 행 우선, 없으면 전역
     Map<String, Object> eval = jdbc.sql("""
-        SELECT is_sample, faithfulness, answer_relevance, dataset_version, run_at
+        SELECT is_sample, faithfulness, answer_relevance, n_samples, meta::text AS meta, dataset_version, run_at
         FROM eval_runs WHERE (workspace_id = ? OR workspace_id IS NULL)
           AND (faithfulness IS NOT NULL OR answer_relevance IS NOT NULL OR (is_sample AND NOT jsonb_exists(meta, 'search_time')))
         ORDER BY (workspace_id IS NOT NULL) DESC, run_at DESC LIMIT 1
@@ -46,8 +46,12 @@ public class DashboardController {
     boolean isSample = flagRow != null && Boolean.TRUE.equals(flagRow.get("is_sample"));
     out.put("is_sample", isSample);
     out.put("search_time", searchRow == null ? null : searchTime(String.valueOf(searchRow.get("meta"))));
-    out.put("eval", eval == null ? map("faithfulness", null, "answer_relevance", null, "dataset_version", null, "run_at", null)
-        : map("faithfulness", eval.get("faithfulness"), "answer_relevance", eval.get("answer_relevance"),
+    // 표본 수 · 채점 모델 · 관련성 기준선을 함께 준다 — 값만 보면 0.98 을 과하게, 0.63 을 100점 만점처럼 읽는다
+    Map<String, Object> evalMeta = eval == null ? Map.of() : meta(eval.get("meta"));
+    out.put("eval", eval == null ? map("faithfulness", null, "answer_relevance", null, "n_samples", null, "judge_model", null,
+            "relevance_baseline", null, "dataset_version", null, "run_at", null)
+        : map("faithfulness", eval.get("faithfulness"), "answer_relevance", eval.get("answer_relevance"), "n_samples", eval.get("n_samples"),
+            "judge_model", evalMeta.get("judge_model"), "relevance_baseline", evalMeta.get("relevance_baseline"),
             "dataset_version", eval.get("dataset_version"), "run_at", eval.get("run_at")));
 
     // 검색 품질: 오프라인 평가(eval/hit_at_k.py --record)의 최신 실측 행. 없으면 null
@@ -57,11 +61,12 @@ public class DashboardController {
         ORDER BY (workspace_id IS NOT NULL) DESC, run_at DESC LIMIT 1
         """).param(ws).query().listOfRows().stream().findFirst().map(this::retrieval).orElse(null));
 
+    // 폐기한 기록은 세지 않는다 — 시험으로 넣고 폐기한 건이 건수와 해결 소요를 흔들었다. 정리 실패만 폐기 여부와 무관하게 센다
     Map<String, Object> logs = jdbc.sql("""
-        SELECT count(*) AS total,
-               count(*) FILTER (WHERE created_at >= now() - interval '7 days') AS week,
+        SELECT count(*) FILTER (WHERE status = 'active') AS total,
+               count(*) FILTER (WHERE status = 'active' AND created_at >= now() - interval '7 days') AS week,
                count(*) FILTER (WHERE type = 'fail' AND status = 'active' AND resolved_at IS NULL AND depth = 0) AS open_roots,
-               count(*) FILTER (WHERE type = 'fail' AND resolved_at IS NOT NULL AND depth = 0) AS resolved_roots,
+               count(*) FILTER (WHERE type = 'fail' AND status = 'active' AND resolved_at IS NOT NULL AND depth = 0) AS resolved_roots,
                count(*) FILTER (WHERE refine_status = 'failed') AS refine_failed
         FROM v_log_nodes WHERE workspace_id = ?
         """).param(ws).query().singleRow();
@@ -72,9 +77,14 @@ public class DashboardController {
         FROM answer_feedback f JOIN search_sessions s ON s.id = f.session_id WHERE s.workspace_id = ?
         """).param(ws).query().singleRow());
 
+    // 최근 30일 · 중앙값 · 실제 AI 응답만 — 전체 기간 평균은 초기 시험 입력과 AI 키 없이 돈 응답(model = 'fake')에 끌려갔다
     out.put("latency_ms", jdbc.sql("""
-        SELECT round(avg(retrieval_ms))::int AS retrieval, round(avg(first_token_ms))::int AS first_token, round(avg(total_ms))::int AS total
-        FROM search_sessions WHERE workspace_id = ? AND status = 'done'
+        SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY retrieval_ms))::int AS retrieval,
+               round(percentile_cont(0.5) WITHIN GROUP (ORDER BY first_token_ms))::int AS first_token,
+               round(percentile_cont(0.5) WITHIN GROUP (ORDER BY total_ms))::int AS total,
+               count(*)::int AS sample, 30 AS window_days, 'median' AS stat
+        FROM search_sessions
+        WHERE workspace_id = ? AND status = 'done' AND model IS DISTINCT FROM 'fake' AND created_at >= now() - interval '30 days'
         """).param(ws).query().singleRow());
 
     Map<String, Object> queries = new LinkedHashMap<>(jdbc.sql("""
@@ -106,7 +116,7 @@ public class DashboardController {
     out.put("resolve_time", jdbc.sql("""
         SELECT round((EXTRACT(EPOCH FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY resolved_at - created_at)) / 3600)::numeric, 1)::double precision AS median_hours,
                count(*)::int AS sample
-        FROM v_log_nodes WHERE workspace_id = ? AND type = 'fail' AND depth = 0 AND resolved_at IS NOT NULL
+        FROM v_log_nodes WHERE workspace_id = ? AND type = 'fail' AND status = 'active' AND depth = 0 AND resolved_at IS NOT NULL
         """).param(ws).query().singleRow());
 
     out.put("reused", jdbc.sql("""
@@ -117,6 +127,11 @@ public class DashboardController {
         GROUP BY v.id, v.title, v.type, v.author_name ORDER BY count DESC, v.id LIMIT 5
         """).param(ws).query().listOfRows());
     return out;
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> meta(Object metaJson) {
+    return metaJson == null ? Map.of() : json.readValue(String.valueOf(metaJson), Map.class);
   }
 
   @SuppressWarnings("unchecked")
