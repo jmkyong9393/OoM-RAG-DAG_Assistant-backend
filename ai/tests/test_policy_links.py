@@ -155,7 +155,7 @@ def test_must_include_lists_cases_exceptions_and_entry_relation():
         node(4, [{"relation": "exception", "ref": "P1", "label": "x"}], status="deprecated"),
         node(5, [{"relation": "exception", "ref": "P3", "label": "운영지침 제17조"}]),
         node(6, [{"relation": "exception", "ref": "P4", "label": "운영지침 제23조"}])], searched={"P4"})
-    assert must[0].startswith("해결 사례를 한 문장 이상")
+    assert must[0].startswith("이 장애 건에는 해결 기록이 없다.") and "[N1] 줄에 적힌 내용으로만" in must[0], "해결 줄이 없는 문제 기록에는 해결을 쓰라고 하지 않는다"
     assert any("[N1]" in m and "[P2]" in m and "따른 것" in m for m in must), "해결 줄이 없으면 진입 사례가 따른 규정을 밝힌다"
     assert any("[N2]" in m and "[P1]" in m and "당시 75%" in m for m in must), "진입 사례와 같은 줄기의 예외"
     assert any("[N6]" in m and "[P4]" in m for m in must), "질문으로 검색된 조문을 벗어난 예외"
@@ -215,7 +215,8 @@ def test_same_line_is_entry_with_ancestors_and_descendants():
 
 def test_case_is_optional_for_policy_questions():
     node = {"ref": "N1", "id": 1, "type": "fail", "status": "active", "title": "t", "resolution_summary": None, "depth": 0, "policy": None, "entry": True}
-    assert "한 문장 이상" in llm._must_include([node])[0]
+    assert "[N1] 줄에 적힌 내용으로만" in llm._must_include([node])[0]
+    assert "한 문장 이상" in llm._must_include([{**node, "type": "success"}])[0]
     soft = llm._must_include([node], case_required=False)[0]
     assert "먼저 규정으로 답한다" in soft and "상황이 다르면" in soft
 
@@ -377,3 +378,47 @@ def test_case_records_are_treated_as_data_and_truncation_is_logged(capsys):
              "policy": [{"relation": "exception", "ref": f"P{i}", "label": "x"}], "entry": i == 1, "near": True} for i in range(1, 9)]
     out = llm._must_include(many)
     assert len(out) == 6 and "[must_include]" in capsys.readouterr().out, "잘리면 로그를 남긴다"
+
+
+def test_must_include_does_not_ask_for_a_fix_when_the_entry_problem_has_none():
+    """진입이 문제 기록이고 그 줄기에 해결 기록이 없으면 해결을 쓰라고 하지 않고, 그 줄에 적힌 내용으로만 쓰게 한다(없는 해결을 지어내던 답)."""
+    def node(i, typ, up=(), entry=False, near=False, policy=None):
+        return {"ref": f"N{i}", "id": i, "type": typ, "status": "active", "title": "t", "resolution_summary": None, "depth": len(up),
+                "policy": policy, "entry": entry, "near": near, "parents": [], "up": list(up)}
+    gap = [{"relation": "gap", "topic": "캐시 키 기준"}]
+    # 장애 건 전체에 해결 기록이 없다
+    alone = llm._must_include([node(1, "fail", entry=True)])
+    assert alone[0].startswith("이 장애 건에는 해결 기록이 없다. 사례는 [N1] 줄에 적힌 내용으로만 쓰고 [N1] 를 붙인다") and "해결 사례를 한 문장" not in alone[0]
+    assert "그 줄에 없는 해결 · 수정을 했다고 쓰지 않는다" in alone[0]
+    # 해결 기록이 다른 줄기에만 있다(N7 은 다른 원인 N2 의 해결) — 장애 건에 해결이 없다고 하지 않고, 이 기록 아래에 없다고 한다
+    chain = [node(1, "fail", near=True), node(2, "fail", ["N1"]), node(6, "fail", ["N1"], entry=True, near=True, policy=gap), node(7, "success", ["N2"])]
+    must = llm._must_include(chain)
+    assert must[0].startswith("[N6] 아래에 이어진 해결 기록은 없다. 사례는 [N6] 줄에 적힌 내용으로만 쓰고") and "N7" not in must[0]
+    line = next(m for m in must if "캐시 키 기준" in m)
+    assert "[N6] 줄에 적힌 일" in line and "사례에서 한 일" not in line and line.endswith("그 뒤에 한 번만 넣어 [N6] 를 붙인다.")
+    # 규정 질문에서는 첫 줄은 그대로, '기준 없음' 줄만 그 줄에 적힌 일을 옮기게 한다
+    soft = llm._must_include(chain, case_required=False)
+    assert soft[0].startswith("먼저 규정으로 답한다") and any("[N6] 줄에 적힌 일" in m for m in soft)
+    # 그 줄기에 해결 기록이 있으면 지금처럼 해결 줄을 지목한다
+    fixed = llm._must_include(chain + [node(8, "success", ["N6"], near=True)])
+    assert "해결 줄([N8])" in fixed[0] and any("사례에서 한 일을 먼저 쓰고" in m for m in fixed)
+    # 진입이 해결 · 참고 기록이면 바뀌지 않는다
+    done = llm._must_include([node(1, "success", entry=True, policy=gap)])
+    assert "해결 줄([N1])" in done[0] and any("사례에서 한 일을 먼저 쓰고" in m for m in done)
+    assert llm._must_include([node(1, "ref", entry=True)])[0] == "해결 사례를 한 문장 이상 쓰고 그 문장에 사례 줄의 마커를 붙인다."
+    # 해결 조치 뒤에 생긴 문제는 첫 줄이 그대로이고, '기준 없음' 줄은 그 줄에 적힌 일을 옮기게 한다
+    later = llm._must_include([node(1, "fail", near=True), node(7, "success", ["N1"], near=True), node(9, "fail", ["N7"], entry=True, near=True, policy=gap)])
+    assert "[N9] 은 [N7] 조치 뒤에 새로 생긴 문제" in later[0] and any("[N9] 줄에 적힌 일" in m for m in later)
+
+
+def test_focus_note_names_a_trailing_proviso_without_denying_the_front_part():
+    """앞부분이 질문에 가장 닿고 단서만 뒤에 붙은 조문은 '앞부분이 아니라'고 짚지 않는다(단서를 결론으로 삼고 같은 말을 되풀이하던 답)."""
+    rule = {"ref": "P1", "text": "① 1급과 2급 장애는 복구한 날부터 3영업일 안에 사후 분석을 작성한다. ② 사후 분석에는 발생 경위와 원인을 적는다. "
+                                 "③ 다만 3급 장애라도 같은 원인으로 2회 이상 되풀이되었으면 사후 분석을 작성한다."}
+    note = llm._focus_notes("사후분석은 장애 복구하고 며칠 안에 써야 돼?", [rule])
+    assert note == ["[P1] 은 앞부분에 더해 뒤쪽에 '다만 3급 장애라도 같은 원인으로 2회 이상…' 가 붙어 있다. 질문에 대한 결론을 먼저 쓰고, 그 단서를 한 번만 덧붙인다."]
+    # 뒤쪽 항이 질문에 가장 닿으면 지금처럼 그 항을 짚는다
+    later = {"ref": "P1", "text": "① 원격접속은 부서장 승인을 받아 신청한다. ② 원격접속 신청 기간은 최대 60일로 하며 연장은 한 번만 할 수 있다."}
+    note = llm._focus_notes("원격접속 신청 기간은 최대 며칠인가요?", [later])
+    assert len(note) == 1 and "질문에 직접 닿는 부분은 앞부분이 아니라 '② 원격접속 신청 기간은 최대 60일로" in note[0]
+    assert llm._focus_notes("원격접속은 누구 승인을 받아 신청해?", [later]) == [], "앞부분이 답이고 단서도 없으면 짚지 않는다"

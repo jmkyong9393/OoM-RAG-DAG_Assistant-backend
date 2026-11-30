@@ -198,6 +198,8 @@ def _focus_notes(query: str, policies: list[dict]) -> list[str]:
         if picks:
             spots = " · ".join(f"'{_from_proviso(units[i])[:24].rstrip()}…'" for i in sorted(picks)[:2])
             # 하나만 — 짚는 곳이 늘면 다른 지시를 빠뜨린다
+            if best not in picks:   # 앞부분이 질문에 가장 닿고 단서만 뒤에 붙었다 — '앞부분이 아니라'고 하면 단서를 결론으로 삼고 같은 말을 되풀이한다
+                return [f"[{p['ref']}] 은 앞부분에 더해 뒤쪽에 {spots} 가 붙어 있다. 질문에 대한 결론을 먼저 쓰고, 그 단서를 한 번만 덧붙인다."]
             return [f"[{p['ref']}] 에서 질문에 직접 닿는 부분은 앞부분이 아니라 {spots} 이다. 질문에 대한 결론을 먼저 쓰고, 그 부분의 조건 · 기한 · 예외를 함께 밝힌다."]
     return []
 
@@ -276,6 +278,8 @@ def _must_include(chain_ctx: list[dict], case_required: bool = True, searched: s
                        key=lambda n: not n.get("resolves_root"))
     fixes = [n["ref"] for n in fix_lines]
     solved = [n["ref"] for n in fix_lines if n.get("resolves_root")]
+    # 진입 기록이 문제 기록인데 그 줄기에 해결 기록이 없다 — 그 줄에 적힌 내용으로만 쓰게 한다('해결 사례를 쓰라'고 하면 없는 해결을 지어낸다)
+    open_entry = bool(entry) and entry["type"] == "fail" and not fixes
     if after:
         cite = (f"[{entry['ref']}] 은 {' '.join(f'[{r}]' for r in after)} 조치 뒤에 새로 생긴 문제다. {' '.join(f'[{r}]' for r in after)} 을 이 문제의 해결로 쓰지 말고, "
                 f"[{entry['ref']}] 줄에 적힌 내용으로 답하고 [{entry['ref']}] 를 붙인다.")
@@ -283,9 +287,16 @@ def _must_include(chain_ctx: list[dict], case_required: bool = True, searched: s
         others = [r for r in fixes if r not in solved]
         cite = (f"해결 사례를 한 문장 이상 쓴다. 해결 방법은 '장애를 해결한 기록' 표시가 붙은 {' '.join(f'[{r}]' for r in solved[:4])} 줄에서 먼저 쓰고 그 줄의 마커를 붙인다."
                 + (f" {' '.join(f'[{r}]' for r in others[:3])} 은 해결이 아닌 후속·보조 조치다 — 질문이 그 조치를 묻지 않으면 쓰지 않는다." if others else ""))
+    elif fixes:
+        cite = f"해결 사례를 한 문장 이상 쓴다. 해결 방법은 해결 줄({' '.join(f'[{r}]' for r in fixes[:4])}) 가운데 질문에 맞는 것에서 쓰고 그 줄의 마커를 붙인다."
+    elif open_entry:
+        e = f"[{entry['ref']}]"
+        # 장애 건 전체에 해결 기록이 없는 경우와, 다른 줄기에만 있는 경우를 나눠 말한다
+        none = "이 장애 건에는 해결 기록이 없다." if not any(n["type"] == "success" for n in live) else f"{e} 아래에 이어진 해결 기록은 없다."
+        cite = (f"{none} 사례는 {e} 줄에 적힌 내용으로만 쓰고 {e} 를 붙인다 — 조치가 적혀 있으면 그 조치를, "
+                "'조사 중 · 재현 중 · 검토 중'처럼 끝나지 않은 상태로 적혀 있으면 그 상태를 그대로 쓴다. 그 줄에 없는 해결 · 수정을 했다고 쓰지 않는다.")
     else:
-        cite = (f"해결 사례를 한 문장 이상 쓴다. 해결 방법은 해결 줄({' '.join(f'[{r}]' for r in fixes[:4])}) 가운데 질문에 맞는 것에서 쓰고 그 줄의 마커를 붙인다."
-                if fixes else "해결 사례를 한 문장 이상 쓰고 그 문장에 사례 줄의 마커를 붙인다.")
+        cite = "해결 사례를 한 문장 이상 쓰고 그 문장에 사례 줄의 마커를 붙인다."
     out = [cite if case_required else
            "먼저 규정으로 답한다. 해결 사례가 이 질문의 상황을 실제로 다룬 것이면 한 문장으로 덧붙이고 그 사례 줄의 마커를 붙인다. 상황이 다르면 사례는 쓰지 않고, 사례가 없다거나 다루지 않는다는 말도 하지 않는다. "
            "규정이 이 질문을 직접 정하지 않았는데 해결 사례가 그 상황을 다뤘으면 순서를 바꾼다 — \"기준이 없습니다\"로 시작하지 말고, 사례에서 어떻게 했는지"
@@ -327,7 +338,10 @@ def _must_include(chain_ctx: list[dict], case_required: bool = True, searched: s
             out.append(f"[{entry['ref']}] 은 개정 전 사례다. 과거에 기준이 없었다고 쓰지 말고, 지금 기준은 ## 규정 의 조문으로만 답한다.")
         elif p["relation"] == "gap":
             # 지시문 (10)과 겹쳐 '기준이 없다'를 앞뒤로 두 번 쓰지 않게 자리와 횟수를 정한다
-            out.append(f"[{entry['ref']}] 이 다루는 부분({p.get('topic') or '이 조치'})은 회사 규정에 기준이 없다. 사례에서 한 일을 먼저 쓰고, "
+            # 해결 기록이 없는 문제 기록이면 '한 일'이 없다 — 그 줄에 적힌 일을 옮기게 한다
+            first = (f"[{entry['ref']}] 줄에 적힌 일(무슨 일이 있었고 지금 어떤 상태인지)을 기록의 말로 먼저 쓰고" if open_entry
+                     else "사례에서 한 일을 먼저 쓰고")
+            out.append(f"[{entry['ref']}] 이 다루는 부분({p.get('topic') or '이 조치'})은 회사 규정에 기준이 없다. {first}, "
                        f"'이 부분은 규정에 기준이 없다'는 문장은 그 뒤에 한 번만 넣어 [{entry['ref']}] 를 붙인다.")
     # 진입 기록이 따른 규정 — 사례 질문에서는 늘, 규정 질문에서는 진입이 해결 기록이고 질문이 찾은 상위 조문을 따른 것일 때만
     # (조건 없이 넣으면 다른 조문의 사례를 끌어오고, 문제 · 메모 기록의 제목이 조치 이름이 됐다)
